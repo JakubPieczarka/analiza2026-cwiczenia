@@ -28,3 +28,16 @@ Napisano plik YAML określający środowisko `seqkit` z programem seqkit w wersj
 
 ### Status dostępu do BEM2
 Klaster obliczeniowy działa i możliwy jest do niego dostęp przez ssh.
+
+## Blok 2.
+
+### Pobranie zbioru uczącego sekwencjonowania tkanek ludzkich
+Z Classroom pobrano archiwum .zip z danymi. W folderze wspólnym z maszyną wirtualną utworzono katalog `dane`, gdzie umieszczono ww. plik i zweryfikowano jego widoczność.
+
+Zawartość archiwum wyświetlono komendą `unzip -l sample_data.zip` a następnie wypakowano i zmieniono nazwę otrzymanego folderu na `uhr_hbr`.
+
+W celu sprawdzenia integralności pobranego archiwum, porównano jego sumę MD5 z tą zamieszczoną na Classroom, stwierdzając ich identyczność. Otrzymana suma MD5:  
+    
+    e7b37e5bb577dfa668be43f44a3419e3  sample_data.zip
+
+Dla rozpakowanego archiwum oszacowano wielkości katalogu z odczytami (`reads`) na 114 MiB oraz katalogu z genomami referencyjnymi (`refs`) na 76 MiB, stosując komendę `du -sh`, znajdując się w odpowiednich katalogach. Pojedynczy odczyt w katalogu `refs` zajmuje średnio 6.5 MiB.
