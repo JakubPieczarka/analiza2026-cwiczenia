@@ -26,5 +26,5 @@ Porównano również wyeksportowany plik YAML z oryginalnym, i stwierdzono w nim
 
 Napisano plik YAML określający środowisko `seqkit` z programem seqkit w wersji 2 oraz przetestowano działanie programu seqkit na testowym pliku `mini.fq` używając komendy `seqkit stats`.
 
-## Status dostępu do BEM2
+### Status dostępu do BEM2
 Klaster obliczeniowy działa i możliwy jest do niego dostęp przez ssh.
