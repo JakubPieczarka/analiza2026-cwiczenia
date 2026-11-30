@@ -32,7 +32,7 @@ Klaster obliczeniowy działa i możliwy jest do niego dostęp przez ssh.
 
 ## Blok 2.
 
-### Pobranie zbioru uczącego sekwencjonowania tkanek ludzkich
+### Pobranie zbioru uczącego sekwencjonowania tkanek ludzkich (ćwiczenie 2. 1.)
 Z Classroom pobrano archiwum .zip z danymi. W folderze wspólnym z maszyną wirtualną utworzono katalog `dane`, gdzie umieszczono ww. plik i zweryfikowano jego widoczność.
 
 Zawartość archiwum wyświetlono komendą `unzip -l sample_data.zip` a następnie wypakowano i zmieniono nazwę otrzymanego folderu na `uhr_hbr`.
@@ -41,4 +41,45 @@ W celu sprawdzenia integralności pobranego archiwum, porównano jego sumę MD5 
     
     e7b37e5bb577dfa668be43f44a3419e3  sample_data.zip
 
-Dla rozpakowanego archiwum oszacowano wielkości katalogu z odczytami (`reads`) na 114 MiB oraz katalogu z genomami referencyjnymi (`refs`) na 76 MiB, stosując komendę `du -sh`, znajdując się w odpowiednich katalogach. Pojedynczy odczyt w katalogu `refs` zajmuje średnio 6.5 MiB.
+Dla rozpakowanego archiwum oszacowano wielkości katalogu z odczytami (`reads`) na 114 MiB oraz katalogu z genomami referencyjnymi (`refs`) na 76 MiB, stosując komendę `du -sh`, znajdując się w odpowiednich katalogach. Jeden plik FASTQ w katalogu `reads` zajmuje średnio 6.5 MiB.
+
+### Weryfikacja plików FASTQ (ćwiczenie 2. 2.)
+(1. ) Określono liczbę odczytów w każdym z plików FASTQ. Zastosowano w tym celu podliczanie liczby wierszy w każdym pliku dzielone na 4 (gdyż w plikui FASTQ jeden rekord obejmuje 4 wiersze). W pętli iterowano po wszystkich plikach FASTQ w katalogu `reads`;
+    
+```bash
+for f in *.fq.gz
+do
+    n=$(zcat "$f" | wc -l)
+    echo -e "$f\t$(( n / 4 ))"
+done
+```
+---
+
+(2. ) Następnie zliczono unikalne długości odczytów w poszczególnych plikach. W tym celu określono długości każdej sekwencji w pojedynczym pliku, posortowano ze względu na wartość oraz wyodrębniono unikalne liczebności odczytów w pliku. Tę czynność powtórzono dla każdego pliku FASTQ w katalogu `reads` w formie pętli for;
+
+```bash
+for f in *.fq.gz
+do
+    echo "$f: "
+    zcat "$f" | awk 'NR % 4 == 2 { print length($0) }' \
+    | sort -n | uniq -c
+    echo "-----------------------"
+done
+```
+Po takim podliczeniu otrzymano jednakowe długości dla wszystkich odczytów we wszystkich plikach (100 bp).
+
+---
+
+(3. ) Dla próbki UHR_1 sprawdzono zgodność identyfikatorów par. Porównanie polegało na usunięcie końcówek "/1" i "/2" z końców nagłówków korespondujących odczytów (funkcja `nazwy`), a następnie sprawdzenie identyczności takich ciągów znakowych między nagłówkami z pliku R1 i R2;
+```bash
+nazwy() {
+zcat "$1" | awk 'NR % 4 == 1 { sub(/\/[12]$/, "", $1); print $1 }'
+}
+
+paste <(nazwy UHR_1_R1.fq.gz) <(nazwy UHR_1_R2.fq.gz) | awk '$1 != $2' | head
+```
+Powyższe porównanie nie zwróciło na standardowym wyjściu żadnych nagłówków co oznacza, że wszystkie identyfikatory par są ze sobą zgodne dla tej próbki.
+
+---
+
+...
