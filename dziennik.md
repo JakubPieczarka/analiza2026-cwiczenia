@@ -70,7 +70,7 @@ Po takim podliczeniu otrzymano jednakowe długości dla wszystkich odczytów we 
 
 ---
 
-(3. ) Dla próbki UHR_1 sprawdzono zgodność identyfikatorów par. Porównanie polegało na usunięcie końcówek "/1" i "/2" z końców nagłówków korespondujących odczytów (funkcja `nazwy`), a następnie sprawdzenie identyczności takich ciągów znakowych między nagłówkami z pliku R1 i R2;
+(3. ) Dla próbki UHR_1 sprawdzono zgodność identyfikatorów par. Porównanie polegało na usunięciu końcówek "/1" i "/2" z końców nagłówków korespondujących odczytów (funkcja `nazwy`), a następnie sprawdzenie identyczności takich ciągów znakowych między nagłówkami z pliku R1 i R2;
 ```bash
 nazwy() {
 zcat "$1" | awk 'NR % 4 == 1 { sub(/\/[12]$/, "", $1); print $1 }'
