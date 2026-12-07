@@ -82,4 +82,41 @@ Powyższe porównanie nie zwróciło na standardowym wyjściu żadnych nagłówk
 
 ---
 
-...
+(4. ) Określono długość chromosomu 22. (jeden z plików referencyjnych) za pomocą komendy dla programu awk na pliku 22.fa w katalogu `dane`:
+
+```bash
+awk '/^>/ { if (id) print id, len; id = substr($1, 2); len = 0; next }
+{ len += length($0) }
+END { print id, len }' 22.fa
+```
+Otrzymana długość wyniosła 50818468 bp.  
+
+Dla tego samego chromosomu wyznaczono liczbę par zasad niezidentyfikowanych (N). Usunięto w tym celu wszystkie znaki poza literą N/n i zliczono pozostałe wystąpienia N:
+```bash
+grep -v '>' 22.fa | tr -cd 'Nn' | wc -c
+```
+Otrzymana liczebność wyniosła 11658691. Litery N stanowią więc 22.94% chromosomu referencyjnego.
+
+---
+(5. ) W ten sam sposób wyznaczono zakres długości transkryptów dla referencji `ERCC92.fa`. Wartości posortowano rosnąco, by określić ich zakres:
+```bash
+awk '/^>/ { if (id) print id, len; id = substr($1, 2); len = 0; next }
+{ len += length($0) }
+END { print id, len }' ERCC92.fa | sort -k2,2n
+```
+Długości transkryptów w referencji ERCC92 wahają się od 273 do 2022 bp.
+
+---
+(6. ) Dla referencji `22.fa` zliczono występujące w niej geny (unikalne `gene_id` z pliku GTF):
+```bash
+grep -o 'gene_id "[^"]*"' 22.gtf | sort -u | wc -l
+```
+Obecnych jest w niej 1372 genów. Dla każdej kategorii genów zliczono ich wystąpienia, wyodrębniając unikalne nazwy dla pola `gene_type` w pliku GTF:
+```bash
+awk -F'\t' '$3 == "gene"' 22.gtf \
+| grep -o 'gene_type "[^"]*"' | sort | uniq -c | sort -k1,1nr | head
+```
+Na tej podstawie wyróżniono 3 najliczniejsze grupy genów: `protein_coding` (438), `lincRNA` (167) oraz `processed_pseudogene` (155).
+
+---
+(7. ) ...
