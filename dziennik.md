@@ -107,7 +107,7 @@ END { print id, len }' ERCC92.fa | sort -k2,2n
 Długości transkryptów w referencji ERCC92 wahają się od 273 do 2022 bp.
 
 ---
-(6. ) Dla referencji `22.fa` zliczono występujące w niej geny (unikalne `gene_id` z pliku GTF):
+(6. ) Dla referencji `22.gtf` zliczono występujące w niej geny (unikalne `gene_id` z pliku GTF):
 ```bash
 grep -o 'gene_id "[^"]*"' 22.gtf | sort -u | wc -l
 ```
@@ -119,4 +119,111 @@ awk -F'\t' '$3 == "gene"' 22.gtf \
 Na tej podstawie wyróżniono 3 najliczniejsze grupy genów: `protein_coding` (438), `lincRNA` (167) oraz `processed_pseudogene` (155).
 
 ---
-(7. ) ...
+(7. ) Porównano również pliki anotacyjne GTF dla chromosomu 22. oraz transkryptów ERCC92, wyświetlając ich pola oraz zliczając występujące typy cech anotacyjnych:
+```bash
+head -n 3 22.gtf
+cut -f 3 22.gtf | sort | uniq -c
+
+head -n 3 ERCC92.gtf
+cut -f 3 ERCC92.gtf | sort | uniq -c
+```
+W przypadku ERCC92 zaobserwowano tylko jeden typ anotacyjny `exon`, podczas gdy dla chromosomu 22. opisane są sekwencje kodujące, regiony UTR, eksony, geny, kodony START i STOP, transkrypty i miejsca kodowania selenocysteiny.  
+
+Różnica ta wynika z faktu, że w przypadku chromosomu 22. opisywane są rzeczywiste odcinki genomu, uwzględniające złożoną budowę genów, obejmującą m. in. introny i eksony oraz transkrypty niekodujące. ERCC92 to zestaw syntetycznych transkryptów, każdy będący ciągłą sekwencją, zatem jedna kategoria `exon` jest wystarczająca do ich opisu.
+
+
+### Obliczanie jakości Phred (ćwiczenie 2. 3.)
+(1. ) Określenie wartości Phred kodowanoych przez znaki **F**, **:** i **,**.
+```bash
+printf '%d\n' "'F"
+# 70, zatem Q = 70 - 33 = 37
+
+printf '%d\n' "':"
+# 58, zatem Q = 58 - 33 = 25
+
+printf '%d\n' "',"
+# 44, zatem Q = 44 - 33 = 11
+```
+
+(2. ) Aby obliczyć jaka liczba odczytów spośród pierwszych 1000 w pliku `HBR_1_R1.fq.gz` ma wartość Phred score mniejszą od 30, napisano skrypt, który wypisuje tylko odczyty, których średnia jakość Q jest niższa niż 30. Wynik ten jest następnie zliczany wierszami, zwracając liczbę odczytów z jakością poniżej 30.
+```bash
+zcat HBR_1_R1.fq.gz | head -n 4000 | awk '
+BEGIN { for (i = 33; i < 127; i++) kod[sprintf("%c", i)] = i }
+NR % 4 == 0 {
+s = 0
+for (j = 1; j <= length($0); j++) s += kod[substr($0, j, 1)] - 33
+if (s / length($0) < 30)
+    printf "odczyt %d: średnie Q = %.1f\n", NR / 4, s / length($0)
+}' | wc -l
+```
+Otrzymany wynik to 33, zatem taka liczba odczytów spośród pierwszych 1000 ma średnią wartość Phred mniejszą od 30.
+
+(3. ) W tym samym pliku FASTQ zliczono wystąpienia każdego ze znaków jakości w pierwszym 1000 odczytów. Wybrano w tym celu co 4. wiersz, rozdzielono ich znaki komendą `fold`, posortowano  i zliczono unikalne wystąpienia, układając je malejąco ze względu na liczbę wystąpień.
+
+```bash
+zcat HBR_1_R1.fq.gz | head -n 4000 | awk 'NR % 4 == 0' | fold -w 1 | sort | uniq -c | sort -nr
+```
+Znakiem jakości o największej liczebności (25804) był **J**. Odpowiada on jakości 41:
+```bash
+printf '%d\n' "'J"
+# 74, zatem Q = 74 - 33 = 41
+```
+
+### FastQC (ćwiczenie 2. 4.)
+Dla surowych odczytów z wszystkich pobranych plików FASTQ przeprowadzono kontrolę jakości w programie FastQC komendą:
+```bash
+fastqc -t 4 --outdir ~/analiza2026/wyniki/blok2/fastqc_surowe *.fq.gz
+```
+I zapisano w zdefiniowanym wcześniej katalogu wynikowym dla bloku 2.
+
+(1. , 2.) Po przeprowadzonej analizie wzięto pod uwagę raporty dla próbki HBR_1 (raporty dla plików R1 i R2). W obu przypadkach zidentyfikowano po 3 kategorie z ostrzeżeniem:
+- "Per sequence GC content" - ostre piki i odchylenia od rozkładu teoretycznego mogą być związane z różnicami w zawartości par GC pomiędzy regionami transkrybowanymi a nietranskrybowanymi genomu oraz różnicami w poziomie ekspresji poszczególnych genów
+- "Sequence Duplication Levels" - ostrzeżenie jest oczekiwane, ponieważ wiele genów może mieć wysoki poziom ekspresji, co przejawi się w dużej liczbie kopii takiej samej sekwencji
+- "Overrepresented sequences" - geny o bardzo wysokim poziomie ekspresji mogą mieć odwzorowanie w bardzo dużej liczbie odczytów o takiej samej sekwencji, powodując jej nadreprezentację
+
+Oraz jedną kategorię z oznaczeniem nieprawidłowości:
+- "Per base sequence content" - wymieszane krzywe z wysokimi wahaniami na odcinku pierwszych 10 bp są oczekiwane ze względu na losowe przyłączani heksamerów podczas syntezy nici.
+
+(3. ) W przypadku profilu jakości odczytów R2 zauważalny jest spadek w końcowym odcinku sekwencji (około 10 ostatnich bp) względem R1. Może to wynikać z faktu, że w technologii Illumina odczyty do R1 sekwencjonowane są jako pierwsze, rozpoczynając od jednego końca nici, a następnie R2 od drugiego jej końca. Przez narastający w czasie cykli sekwencjonowania błąd, jakość odczytów może ulec pogorszeniu, co przejawia się na wykresie jakości dla R2.
+
+### Przycinanie sekewencji (ćwiczenie 2. 5.)
+Odczyty z każdego pliku przycięto wg następujących kryterium w programie fastp:
+- detekcja adapterów w trybie paired-end
+- przycinanie końca odczytu w trybie przesuwającego się okna, którego średnia jakość musi wynieść 20
+- poziom Phred określany jako poprawny to 20
+- pozostawiane są tylko odczyty o przynajmniej 50 bp.
+
+Przycinanie przeprowadzono w pętli:
+```bash
+mkdir -p ~/analiza2026/wyniki/blok2/fastp
+R=~/analiza2026/dane/uhr_hbr/reads
+W=~/analiza2026/wyniki/blok2/fastp
+for r1 in $R/*_R1.fq.gz; do
+    s=$(basename "$r1" _R1.fq.gz)
+
+    fastp \
+    -i "$R/${s}_R1.fq.gz" -I "$R/${s}_R2.fq.gz" \
+    -o "$W/${s}_R1.trim.fq.gz" -O "$W/${s}_R2.trim.fq.gz" \
+    --detect_adapter_for_pe \
+    --cut_tail --cut_mean_quality 20 \
+    --qualified_quality_phred 20 \
+    --length_required 50 \
+    --thread 4 \
+    --html "$W/${s}.fastp.html" --json "$W/${s}.fastp.json" \
+    --report_title "$s"
+
+done
+```
+---
+Po przycinaniu ponownie przeprowadzono kontrolę jakości. Wyniki dla wszystkich próbek sprzed trimmingu, po oraz statystyki fastp zagregowano w postaci raportu MultiQC:
+```bash
+mkdir -p ~/analiza2026/wyniki/blok2/fastqc_przyciete
+cd ~/analiza2026/wyniki/blok2
+fastqc -t 4 -o fastqc_przyciete fastp/*.trim.fq.gz
+multiqc -f -d -dd 1 fastqc_surowe fastp fastqc_przyciete \
+-o multiqc_wszystko -n multiqc_wszystko.html
+```
+Interpretacja raportu zbiorczego została zapisana w pliku `wnioski_qc.md` w katalogu `blok2`.
+
+### Automatyzacja procesu kontroli jakości
+Opisane kroki zapisanow w formie jednego skryptu (`qc.sh`) dla powłoki bash i umieszczono w katalogu `blok2/skrypty`.
