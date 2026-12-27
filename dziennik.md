@@ -226,4 +226,112 @@ multiqc -f -d -dd 1 fastqc_surowe fastp fastqc_przyciete \
 Interpretacja raportu zbiorczego została zapisana w pliku `wnioski_qc.md` w katalogu `blok2`.
 
 ### Automatyzacja procesu kontroli jakości
-Opisane kroki zapisanow w formie jednego skryptu (`qc.sh`) dla powłoki bash i umieszczono w katalogu `blok2/skrypty`.
+Opisane kroki zapisano w formie jednego skryptu (`qc.sh`) dla powłoki bash i umieszczono w katalogu `blok2/skrypty`.
+
+
+## Blok 3.
+
+### Tworzenie środowiska do alignmentu odczytów (ćwiczenie 3. 1.)
+
+Korzystając z otrzymanego pliku YAML `align-env.yml` utworzono środowisko Conda o nazwie `align`, zawierające programy HISAT2 i SAMtools, o wersjach:
+- HISAT2: 2.2.3
+- SAMtools: 1.25.
+
+### Przygotowanie referencji i jej indeksowanie (ćwiczenie 3. 2.)
+
+(1. ) Chromosom 22. połączono z odczytami ERCC, aby wszystkie sekwencje mogły zostać wzięte pod uwagę przy mapowaniu. Uzyskano wspólne pliki `.fa` i `.gtf` wynikające z połączenia treści oryginałów:
+
+```bash
+REFS=~/analiza2026/dane/uhr_hbr/refs
+OUT=~/analiza2026/wyniki/blok3/refs
+cat "$REFS/22.fa" "$REFS/ERCC92.fa" > "$OUT/genome.fa"
+cat "$REFS/22.gtf" "$REFS/ERCC92.gtf" > "$OUT/genes.gtf"
+```
+(2. ) Za pomocą skryptów będących częścią pakietu HISAT2 (`hisat2_extract_splice_sites.py` i `hisat2_extract_exons.py`) wyekstraktowano miejsca splicingu oraz znane exony w referencji.
+```bash
+hisat2_extract_splice_sites.py "$OUT/genes.gtf" > "$OUT/genes.ss"
+hisat2_extract_exons.py "$OUT/genes.gtf" > "$OUT/genes.exon"
+```
+Liczbę linii w każdym pliku określono na podstawie wyników komendy `wc -l` na obu plikach wynikowych. Dla pliku .ss określono 7605, podczas gdy plik .exon zawiera 6603 linii.
+
+Oba pliki zostały następnie użyte do skonstruowania indeksu HISAT2 dla referencji:
+```bash
+hisat2-build -p 4 \
+--ss "$OUT/genes.ss" \
+--exon "$OUT/genes.exon" \
+"$OUT/genome.fa" \
+"$OUT/genome"
+```
+
+(3. ) Katalog `wyniki/blok3/refs/` zajmuje 76MiB (na podstawie wyniku komendy `du -sh`).
+
+
+### Mapowanie próbki HBR_1 (ćwiczenie 3. 3.)
+(1. ) Dla próbki HBR_1 wykonano mapowanie do referencji bezpośrednimi komendami. Wynikowy plik BAM sortowano według współrzędnych genomowych oraz indeksowano:
+```bash
+TRIM=~/analiza2026/wyniki/blok2/fastp
+IDX=~/analiza2026/wyniki/blok3/refs/genome
+BAM=~/analiza2026/wyniki/blok3/bam
+LOG=~/analiza2026/wyniki/blok3/logs
+s=HBR_1
+hisat2 -p 4 --dta \
+-x "$IDX" \
+-1 "$TRIM/${s}_R1.trim.fq.gz" \
+-2 "$TRIM/${s}_R2.trim.fq.gz" \
+2> "$LOG/${s}.hisat2.log" \
+| samtools sort -@ 4 -o "$BAM/${s}.bam"
+samtools index "$BAM/${s}.bam"
+```
+(2. ) Dla przyrównania obliczono statystyki mapowania poprzez komendę `samtools flagstat`. Dodatkowo śledzono plik .log z działania HISAT2. Zaobserwowano następujące charakterystyki przyrównania:
+- 117079 par odczytów
+- 99.92% odczytów zostało zmapowanych
+- odsetek odczytów *properly paired*: 99.86%
+
+(3. ) Obie z tych wartości są do siebie bardzo zbliżone, zatem są ze sobą zgodne. Występuje między nimi minimalna różnica (0.06%), która może wynikać z występowania pojedynczych odczytów, których pary nie zostały poprawnie zmapowane.
+
+
+### Analiza pliku BAM (ćwiczenie 3. 4.)
+(1. ) Otrzymany plik BAM przeszukano pod kątem występowania odczytów z intronami. W tym celu filtrowano BAM narzędziem awk tak, aby kolumna 6. (CIGAR string) zawierała oznaczenie `N`:
+```bash
+samtools view "$BAM/HBR_1.bam" | awk '$6 ~ /N/' | head -3
+```
+Pierwsze trzy zaobserwowane rekordy zawierające introny:
+- pozycja: 15784998, CIGAR: 60M2114N40M
+- pozycja: 15785022, CIGAR: 36M3527N64M
+- pozycja: 15788613, CIGAR: 87M120N13M.
+
+(2. ) Komendą `samtools view "$BAM/HBR_1.bam" | awk '$6 ~ /N/' | wc -l` określono liczbę rekordów w HBR_1, które zawierają N w CIGAR, która wyniosła 23444.
+
+(3. ) Zidentyfikowano następnie nakrótszą i najdłuższą przerwę N wśród pierwszych 100 rekordów zawierających introny. W tym celu wyodrębniono z pola CIGAR wartości liczbowe kończące się literą "N", którą następnie usuwano, otrzymując długość intronu. Wszystkie znalezione wartości sortowano rosnąco i wyodrębniono z nich minimum i maksimum:
+```bash
+samtools view "$BAM/HBR_1.bam" |
+awk '$6 ~ /N/ {print $6}' |
+head -n 100 |
+awk '{
+    while (match($0, /[0-9]+N/)) {
+        n = substr($0, RSTART, RLENGTH)
+        sub(/N/, "", n)
+        print n
+        $0 = substr($0, RSTART + RLENGTH)
+    }
+}' |
+sort -n |
+awk 'NR==1 {min=$1} {max=$1} END {
+    print "nakrotsza:", min
+    print "najdluzsza:", max
+}'
+```
+Najkrótsza przerwa N wśród tych odczytów miała 82 bp, a najdłuższa 19720 bp.
+
+
+### Automatyzacja alignmentu dla wszystkich próbek w skrypcie (ćwiczenie 3. 5.)
+
+(1. ) Wszystkie powyższe kroki zgromadzono w postaci jednego skryptu, zapisanego w repozytorium w `blok3/skrypty/mapuj.sh`.
+
+(2. , 3.) Z wykorzystaniem ww. skryptu przeprowadzono alignment dla wszystkich próbek. Tabelę wybrancych statystyk oraz interpretacja zostały zapisane w `blok3/wnioski_mapowanie.md`.
+
+---
+
+Na podstawie logów HISAT2 i statystyk uzyskanych w programie samtools wygenerowano zbiorczy raport MultiQC zamieszczony w `blok3/raporty/multiqc_mapowanie.html`.
+
+Procent mapowania jest zgodny między próbkami i występuje tylko niewielkie zróżnicowanie tej wartości (99.7%-99.9%).
