@@ -339,3 +339,16 @@ Procent mapowania jest zgodny między próbkami i występuje tylko niewielkie zr
 
 ### Wizualizacja przyrównań w programie IGV (ćwiczenie 3. 6.)
 Do programu IGV wczytano przygotowane wcześniej referencję `genome.fa` oraz plik anotacyjny `genes.gtf` wraz z plikami BAM dla próbek HBR_1 i UHR_1. Zrzut ekranu wraz z wnioskami dla wybranego genu zapisano w `blok3/wnioski_mapowanie.md`.
+
+### Podsumowanie procesu mapowania i jego oceny (ćwiczenie 3. 7.)
+Plikami wejściowymi do mapowania były pliki FASTQ po przycinaniu przeprowadzonym w bloku 2. Odczyty dla wszystkich próbek przyrównano względem referencji, na którą składała się sekwencja chromosomu 22. połączona z sekwencjami spike-inów W ten sam sposób utworzono połączony plik .gtf. Jakość mapowania oceniono na podstawie statystyk wyliczonych w programie samtools oraz raportu zbiorczego MultiQC z logów hisat2 i ww. statystyk.
+
+
+### Automatyzacja mapowania z zastosowaniem programu STAR (ćwiczenie 3. 8.)
+
+Utworzono analogiczny skrypt to mapowania odczytów (`blok3/mapuj_star.sh`) z użyciem programu STAR. W tym celu określono nowe środowisko conda, zawierające ten program oraz samtools (środowisko `star_align`). Wersje obecnych w środowisku programów:
+- STAR: 2.7.10b
+- SAMtools: 1.25.
+
+---
+
