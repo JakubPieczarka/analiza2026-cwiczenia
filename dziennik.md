@@ -335,3 +335,7 @@ Najkrótsza przerwa N wśród tych odczytów miała 82 bp, a najdłuższa 19720 
 Na podstawie logów HISAT2 i statystyk uzyskanych w programie samtools wygenerowano zbiorczy raport MultiQC zamieszczony w `blok3/raporty/multiqc_mapowanie.html`.
 
 Procent mapowania jest zgodny między próbkami i występuje tylko niewielkie zróżnicowanie tej wartości (99.7%-99.9%).
+
+
+### Wizualizacja przyrównań w programie IGV (ćwiczenie 3. 6.)
+Do programu IGV wczytano przygotowane wcześniej referencję `genome.fa` oraz plik anotacyjny `genes.gtf` wraz z plikami BAM dla próbek HBR_1 i UHR_1. Zrzut ekranu wraz z wnioskami zapisano w `blok3/wnioski_mapowanie.md`.

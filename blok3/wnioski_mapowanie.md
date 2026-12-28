@@ -11,3 +11,14 @@ Poniższa tabela przedstawia poszczególne statystyki przyrównań każdej z pr�
 
 Każda z próbek uzyskała wysoki procent mapowania odczytów (99,89–99,92%) oraz poprawnie sparowanych odczytów (99,64–99,87%). Na podstawie wyników nie można stwierdzić, że obecne są próbki odstające.  
 Zauważalną w powyższej tabeli tendencją jest fakt, że próbki HBR uzyskały minimalnie wyższe procenty ze względu na obie statystyki niż próbki UHR. W ogólnym rozrachunku, wyniki prezentują jednak podobną jakość.
+
+---
+
+Wizualizacja plików BAM dla próber HBR_1 i UHR_1 pod względem pokrycia z genem LRP5L:
+
+![alt text](image-1.png)
+
+- W przypadku obu próbek występują pojedyncze zasady azotowe odbiegające od referencji
+- Próbka UHR_1 prezentuje znacznie wyższe pokrycie z tym genem niż próbka HBR_1, co objawia się wyższym zagęszczeniem pokrywających się z referencją prostokątów
+- W obu przypadkach zauważalne są obecne połączenia splicingowe; 2 w HBR_1 oraz 4 w UHR_1
+- Na ścieżce genu w referencji zauważalne są 6 eksonów i 5 intronów
