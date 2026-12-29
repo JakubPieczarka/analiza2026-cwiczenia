@@ -346,9 +346,30 @@ Plikami wejściowymi do mapowania były pliki FASTQ po przycinaniu przeprowadzon
 
 ### Automatyzacja mapowania z zastosowaniem programu STAR (ćwiczenie 3. 8.)
 
-Utworzono analogiczny skrypt to mapowania odczytów (`blok3/mapuj_star.sh`) z użyciem programu STAR. W tym celu określono nowe środowisko conda, zawierające ten program oraz samtools (środowisko `star_align`). Wersje obecnych w środowisku programów:
+(1. ) Utworzono analogiczny skrypt to mapowania odczytów (`blok3/mapuj_star.sh`) z użyciem programu STAR. W tym celu określono nowe środowisko conda, zawierające ten program oraz samtools (środowisko `star_align`, dostępne w `blok3/envs/star-env.yml`). Wersje obecnych w środowisku programów:
 - STAR: 2.7.10b
 - SAMtools: 1.25.
 
 ---
 
+Główną różnicą z oryginalnym skryptem jest użycie programu STAR do zbudowania indeksu oraz mapowania.
+
+Zbudowano indeks używając następujących parametrów:
+- `runThreadN`: 4
+- `runMode`: genomeGenerate
+- genomeDir: ścieżka do katalogu dla indeksu
+- `genomeFastaFiles`: ścieżka do pliku `genome.fa`, aby w mapowaniu poza chromosomem 22. zostały również uwzględnione sekwencje spike-inów
+- `sjdbGTFfile`: ścieżka do pliku genes.gtf; jak wyżej
+- `sjdbOverhang`: 99, ze względu na fakt, że po przycinaniu odczytów zdecydowana większość zachowała długość 100 bp.
+
+Dla parametru `genomeSAindexNbases` obliczono całkowitą długość referencji w bp:
+```bash
+grep -v "^>" ~/analiza2026/wyniki/blok3/refs/genome.fa | tr -d "\n" | wc -c
+```
+Otrzymano długość 50901224 bp.
+
+Na tej podstawie obliczono wartość parametru jako: $\min\left(14,\frac{\log_2(L)}{2}-1\right) = \min\left(14,\frac{\log_2(50901224)}{2}-1\right) = \min\left(14, 11.8006\right) = 11.8006$. Część całkowita: 11.
+
+Następnie przeprowadzane jest mapowanie do genomu referencyjnego.
+
+Porównanie wyników mapowania między HISAT2 i STAR dostępne jest w `blok3/wnioski_mapowanie.md`.
